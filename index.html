@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Our UDST Journey</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        :root {
+            --gold: #f5e1a4;
+            --dark-blue: #05051a;
+            --accent: #6bf0ff;
+            --font: 'Georgia', serif;
+        }
+
+        body, html { margin: 0; padding: 0; height: 100%; background: var(--dark-blue); font-family: var(--font); overflow: hidden; }
+
+        /* --- 1. LANDING PAGE STYLES --- */
+        #landing-page {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #0a0a2e 0%, #05051a 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            transition: opacity 1.5s ease, visibility 1.5s;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .title-glow {
+            color: var(--gold);
+            font-size: clamp(2rem, 8vw, 3.5rem); /* Responsive font size */
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(245, 225, 164, 0.6);
+            margin-bottom: 10px;
+            animation: breathe 3s infinite alternate;
+        }
+
+        .subtitle {
+            color: var(--accent);
+            font-style: italic;
+            margin-bottom: 40px;
+            opacity: 0.8;
+            font-size: clamp(0.9rem, 4vw, 1.2rem);
+        }
+
+        .start-btn {
+            padding: 15px 40px;
+            background: transparent;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            cursor: pointer;
+            font-family: var(--font);
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            border-radius: 50px;
+            transition: 0.4s;
+            touch-action: manipulation;
+        }
+
+        .start-btn:hover {
+            background: var(--gold);
+            color: var(--dark-blue);
+            box-shadow: 0 0 30px var(--gold);
+        }
+
+        @keyframes breathe {
+            from { transform: scale(1); opacity: 0.8; }
+            to { transform: scale(1.03); opacity: 1; }
+        }
+
+        /* --- 2. MAP STYLES --- */
+        #map { height: 100vh; width: 100%; opacity: 0; transition: opacity 2s ease; }
+
+        .leaflet-popup-content-wrapper {
+            background: rgba(5, 5, 26, 0.95);
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            border-radius: 12px;
+            backdrop-filter: blur(8px);
+        }
+
+        .leaflet-popup-content {
+            width: 75vw !important; /* Responsive width for mobile */
+            max-width: 240px; /* Limits width on desktop */
+            margin: 15px;
+        }
+
+        /* Pulsing Heart Animation */
+        .pulse-heart {
+            font-size: 28px;
+            animation: pulse 1.5s infinite;
+            cursor: pointer;
+            display: block;
+            text-align: center;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); filter: drop-shadow(0 0 2px var(--gold)); }
+            50% { transform: scale(1.3); filter: drop-shadow(0 0 10px var(--gold)); }
+            100% { transform: scale(1); filter: drop-shadow(0 0 2px var(--gold)); }
+        }
+
+        .memory-popup { text-align: center; }
+        
+        .memory-popup h3 { 
+            color: var(--accent); 
+            margin: 0 0 8px 0; 
+            border-bottom: 1px solid rgba(245, 225, 164, 0.2); 
+            font-size: 1.1rem;
+        }
+
+        .memory-popup p {
+            margin: 8px 0;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .memory-popup img {
+            width: 50%; /* Image at 50% as requested */
+            height: auto;
+            display: block;
+            margin: 10px auto 0 auto;
+            border-radius: 6px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            border: 1px solid rgba(245, 225, 164, 0.3);
+        }
+        /* --- 3. OUTRO STYLES --- */
+        #outro-page {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(5, 5, 26, 0.9);
+            display: none; /* مخفي في البداية */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            text-align: center;
+            padding: 20px;
+            color: var(--gold);
+            backdrop-filter: blur(10px);
+        }
+        .outro-content {
+            animation: fadeIn 2s ease-in;
+            max-width: 500px;
+        }
+        .close-outro {
+            margin-top: 30px;
+            padding: 10px 20px;
+            border: 1px solid var(--gold);
+            background: transparent;
+            color: var(--gold);
+            cursor: pointer;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="journeyMusic" loop>
+        <source src="just.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="landing-page">
+        <h1 class="title-glow">Our UDST Journey</h1>
+        <p class="subtitle">Every corner of campus holds a memory of you.</p>
+        <button class="start-btn" onclick="exploreMap()">Enter Our World (Nour and Youssef)</button>
+    </div>
+
+    <div id="map"></div>
+
+    <div id="outro-page">
+        <div class="outro-content">
+            <h2 style="color: var(--accent);">كلمة أخيرة..</h2>
+            <p style="font-size: 1.2rem; line-height: 1.8;">
+                كل النقط اللي على الخريطة.. بتبدأ وتنتهي عندك<br>
+                يا محلى الكلية بيكي.. ويا محلى الأيام جنبك<br><br>
+                دي ذكرياتنا اللي فاتت.. واللي جاي أكيد أحلى<br>
+                ❤️ عشان الحياة ملهاش طعم.. غير بضحكتك وقربك 
+            </p>
+            <button class="close-outro" onclick="document.getElementById('outro-page').style.display='none'">رجوع للخريطة</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        function exploreMap() {
+            // Music Logic - Required for Mobile browsers to allow audio
+            const music = document.getElementById('journeyMusic');
+            music.volume = 0;
+            music.play().then(() => {
+                let vol = 0;
+                const fadeIn = setInterval(() => {
+                    if (vol < 0.5) {
+                        vol += 0.05;
+                        music.volume = vol;
+                    } else {
+                        clearInterval(fadeIn);
+                    }
+                }, 200);
+            }).catch(e => console.log("Music play blocked by browser."));
+
+            // UI Transition
+            const landing = document.getElementById('landing-page');
+            const mapDiv = document.getElementById('map');
+            
+            landing.style.opacity = '0';
+            setTimeout(() => {
+                landing.style.visibility = 'hidden';
+                mapDiv.style.opacity = '1';
+                map.invalidateSize(); // Crucial for Leaflet when un-hiding
+            }, 1500);
+        }
+
+        // Initialize Map centered on UDST with Touch settings
+        const map = L.map('map', { 
+            zoomControl: false,
+            tap: true, // Specifically for mobile browsers
+            touchZoom: true
+        }).setView([25.3606, 51.4820], 17);
+
+        // Dark Satellite Tile Layer
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri'
+        }).addTo(map);
+
+        // Custom Pulsing Heart Icon
+        const heartIcon = L.divIcon({
+            html: `<div class="pulse-heart">❤️</div>`,
+            className: 'none',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+        });
+
+        // Memory Locations
+        const memories = [
+            { name: "وقت الماتشا (Atrium 5)", coords: [25.359145, 51.480234], 
+            note: "يا نور دنيتي.. وفي نورا أحلى مكان<br>قعدة ماتشا وضحكة مالية علينا الزمان<br>هنا ركنك الرايق وذوقك اللي بحبه<br>❤️يا أجمل ذكرى محفورة في الوجدان ", 
+            photo: "5.jpeg"},
+            { name: "ذكرى المكان (Atrium 2)", coords: [25.359488, 51.480913], 
+            note: "هنا كان مكانك.. وعطرك لسه فيه باقي<br>حتى لو سيبتيه.. ملامحه جوه أعماقي<br>كل ما أمرّ أشوفك.. كأنك لسه قاعدة هناك<br>❤️فاكر تفاصيلك.. يا أغلى ذكرى في أوراقي ", 
+            photo: "2.jpeg"},
+            { name: "مكاننا الثابت (Atrium 6)", coords: [25.359720, 51.481597], 
+            note: "مكاننا الثابت اللي بتكون فيه مستني<br>وعارف إنك فيه، ولقاكي بيطمنّي<br>بعد كل محاضرة، بتوه في الزحمة وأجيلك<br>❤️ألاقي الراحة فيكي، وضحكتك بتسكنّي ", 
+            photo: "6.jpeg"},
+            { name: "بداية الحكاية (B16)", coords: [25.360599, 51.482695], 
+            note: "هنا المكان اللي شهد أول سلام<br>❤️وأول خطاوي تعارفنا وأحلى الكلام ", 
+            photo: "16.jpeg" },
+            { name: "لحظاتنا الهادية", 
+            coords: [25.361788, 51.482400], 
+            note: "ضحكة طالعة من القلب.. وسهرة مليانة حنين<br>❤️يا محلى الدنيا بيكي.. ويا محلى فيكي السنين ", 
+            photo: "f.jpeg"},
+            { name: "أول لقاء", 
+            coords: [25.360885, 51.481326],
+            note: "نفس النظرة اللي كانت في أول المشوار<br> ❤️بقت هي الضي اللي نوّر دنيتي والدار ", 
+            photo: "M.jpeg" },
+            { name: "ركننا الهادي", coords: [25.359879, 51.480461], 
+            note: "وفي ركننا الهادي والجو لما يروق<br>ننسى التعب كله ونطير لفوق ونروق<br>ضحكتنا في الهوا والشمس علينا شاهدة<br>❤️إنك يا نور عيني أغلى من أي ذوق ", 
+            photo: "out.jpeg"},
+            { name: "رايحين البيت", coords: [25.362655, 51.481989], 
+            note: "يا محلى طريق المترو واحنا سوا ماشيين<br>كانت السكة بتخلص في غمضة عين<br>نحكي ونضحك.. والوقت يسرقنا<br>❤️وياريته كان يطول.. ونفضل كدة راكبين ", 
+            photo: "mejpeg.jpeg" },
+        ];
+
+        // Loop to add markers
+        memories.forEach(m => {
+            const imgTag = m.photo ? `<img src="${m.photo}" alt="${m.name}">` : "";
+
+            const popupContent = `
+                <div class="memory-popup">
+                    <h3>${m.name}</h3>
+                    <p>${m.note}</p>
+                    ${imgTag}
+                </div>
+            `;
+
+            L.marker(m.coords, {icon: heartIcon})
+                .addTo(map)
+                .bindPopup(popupContent);
+        });
+
+        // Zoom controls at bottom right
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+       // إضافة زرار الختام للخريطة بشكل أوضح جداً وفخم
+        const outroBtn = L.control({position: 'bottomleft'});
+        outroBtn.onAdd = function() {
+            const btn = L.DomUtil.create('button', 'outro-final-btn');
+            btn.innerHTML = "❤️ قصة حكايتنا"; // اسم معبر أكتر
+            
+            // --- ستايل جديد كلياً عشان يبرز على الخريطة الغامقة ---
+            btn.style.padding = "15px 25px"; // أكبر شوية
+            btn.style.fontSize = "1rem";
+            btn.style.fontWeight = "bold";
+            btn.style.fontFamily = "var(--font)";
+            
+            // اللون الذهبي الصريح للخلفية
+            btn.style.background = "linear-gradient(45deg, #f5e1a4 0%, #e6c170 100%)"; 
+            btn.style.color = "#05051a"; // خط غامق عشان يبان على الذهبي
+            
+            btn.style.border = "none"; // بدون حدود
+            btn.style.borderRadius = "50px"; // دائري تماماً
+            btn.style.cursor = "pointer";
+            btn.style.boxShadow = "0 8px 15px rgba(245, 225, 164, 0.4)"; // توهج ذهبي خفيف
+            
+            // تحديد مكانه بعيداً عن حواف الموبايل
+            btn.style.marginBottom = "30px"; 
+            btn.style.marginLeft = "20px";
+            btn.style.zIndex = "1000"; // فوق كل طبقات الخريطة
+            btn.style.pointerEvents = "auto"; // قابل للضغط
+            btn.style.transition = "all 0.3s ease"; // تأثير ناعم عند الضغط
+
+            // تأثير عند تحريك الماوس أو الضغط (Hover/Active)
+            btn.onmouseover = function() { this.style.transform = "scale(1.05)"; this.style.boxShadow = "0 12px 20px rgba(245, 225, 164, 0.6)"; };
+            btn.onmouseout = function() { this.style.transform = "scale(1)"; this.style.boxShadow = "0 8px 15px rgba(245, 225, 164, 0.4)"; };
+
+            btn.onclick = function(e) {
+                L.DomEvent.stopPropagation(e); // يمنع الضغطة إنها تروح للخريطة
+                document.getElementById('outro-page').style.display = 'flex';
+            };
+            return btn;
+        };
+        outroBtn.addTo(map);
+    </script>
+</body>
+</html>
